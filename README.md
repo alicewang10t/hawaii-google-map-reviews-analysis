@@ -42,14 +42,16 @@ The most relevant columns in the meta dataset are: `avg_rating`, which is the av
 # Data Cleaning and Exploratory Data Analysis 
 
 Before merging the two datasets, I took the following steps:
-1. From the review dataset, I dropped `user_id`, `name`, `pics`, and `resp` because they do not provide useful information for my analysis. 
-2. From the meta dataset, I dropped `relative_results`, `url`, and `state`. These columns are IDs and only create noise. I also dropped `name`, `description`, and `MISC` because they do not provide useful information. I dropped `latitude` and `longitude` because I will use `address` to determine the tourist cities. 
-In the review dataset: 
-3. Convert the `time` column to datetime. 
-4. Add a boolean `tourist_text` column that is True if the review contains the words "Vacation", "Hotel", "Trip", "Visiting", "Tourist", or "Honeymoon". This helps to identify popular tourist spots, along with the city that the business is in. 
-5. Drop reviews with no text. 
-Lastly:
-6. Left merge the review and meta datasets on `gmap_id`. 
+1. From the meta dataset: 
+- Drop `user_id`, `name`, `pics`, and `resp` because they do not provide useful information for my analysis. 
+- Convert the `time` column to datetime. 
+2. From the review dataset:
+- Drop `relative_results`, `url`, and `state`. These columns are IDs and only create noise. 
+- Drop `name`, `description`, and `MISC` because they do not provide useful information. 
+- Drop `latitude` and `longitude` because I will use `address` to determine the tourist cities. 
+- Add a `tourist_text` column that is True if the review contains the words "Vacation", "Hotel", "Trip", "Visiting", "Tourist", or "Honeymoon". This helps to identify popular tourist spots, along with the city that the business is in. 
+- Drop reviews with no text. 
+3. Left merge the review and meta datasets on `gmap_id`. 
 
 After merging the two datasets, I took the next steps to clean data: 
 1. Replace empty values with NaN. Empty values mean there is no data, and the missing analysis must account for them correctly. 
@@ -68,8 +70,6 @@ Below are the columns of the resulting df.
 | Column | Description |
 | ------ | ----------- |
 | `gmap_id` | object |
-| `latitude` | float64 |
-| `longitude` | float64 |
 | `avg_rating` | float64 |
 | `num_of_reviews` | int64 |
 | `price` | object |
@@ -81,102 +81,70 @@ Below are the columns of the resulting df.
 | `has_description` | bool |
 | `has_hours` | bool |
 | `log_num_reviews` | float64 |
-| `text_length` | float64 |
 | `tourist_text` | bool |
 
 The first few rows of the df are displayed below. 
 
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
+| gmap_id                               |   avg_rating |   num_of_reviews | price   | city     | is_tourist   |   price_level |   n_categories | main_category     | has_description   | has_hours   |   log_num_reviews | tourist_text   |
+|:--------------------------------------|-------------:|-----------------:|:--------|:---------|:-------------|--------------:|---------------:|:------------------|:------------------|:------------|------------------:|:---------------|
+| 0x7c00456eecad3111:0x8217f9600c51f33  |          4.4 |               18 |         | Laie     | False        |           nan |              1 | Restaurant        | False             | True        |          2.94444  | False          |
+| 0x7c00159b5b1b1d25:0x8d2d85d4a758290e |          4.1 |               18 |         | Kailua   | False        |           nan |              1 | Recreation center | False             | True        |          2.94444  | False          |
+| 0x7954d376a8b12db3:0xa51dd57e1cc14ca9 |          5   |                6 |         | Wailuku  | False        |           nan |              1 | Food court        | False             | True        |          1.94591  | False          |
+| 0x7954d370921ff6bd:0x3193ba783e26d032 |          4.8 |                8 | $       | Kahului  | False        |             1 |              1 | Coffee shop       | False             | True        |          2.19722  | False          |
+| 0x7c006df045b01715:0xe945c308688e1a46 |          5   |                1 |         | Honolulu | True         |           nan |              1 | Ramen restaurant  | False             | True        |          0.693147 | False          |
 
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
+## Univariate Analysis
 
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>gmap_id</th>
-      <th>avg_rating</th>
-      <th>num_of_reviews</th>
-      <th>price</th>
-      <th>...</th>
-      <th>has_description</th>
-      <th>has_hours</th>
-      <th>log_num_reviews</th>
-      <th>tourist_text</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>0x7c00456eecad3111:0x8217f9600c51f33</td>
-      <td>4.4</td>
-      <td>18</td>
-      <td>None</td>
-      <td>...</td>
-      <td>False</td>
-      <td>True</td>
-      <td>2.94</td>
-      <td>False</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>0x7c00159b5b1b1d25:0x8d2d85d4a758290e</td>
-      <td>4.1</td>
-      <td>18</td>
-      <td>None</td>
-      <td>...</td>
-      <td>False</td>
-      <td>True</td>
-      <td>2.94</td>
-      <td>False</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>0x7954d376a8b12db3:0xa51dd57e1cc14ca9</td>
-      <td>5.0</td>
-      <td>6</td>
-      <td>None</td>
-      <td>...</td>
-      <td>False</td>
-      <td>True</td>
-      <td>1.95</td>
-      <td>False</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>0x7954d370921ff6bd:0x3193ba783e26d032</td>
-      <td>4.8</td>
-      <td>8</td>
-      <td>$</td>
-      <td>...</td>
-      <td>False</td>
-      <td>True</td>
-      <td>2.20</td>
-      <td>False</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>0x7c006df045b01715:0xe945c308688e1a46</td>
-      <td>5.0</td>
-      <td>1</td>
-      <td>None</td>
-      <td>...</td>
-      <td>False</td>
-      <td>True</td>
-      <td>0.69</td>
-      <td>False</td>
-    </tr>
-  </tbody>
-</table>
-<p>5 rows × 13 columns</p>
-</div>
+<iframe
+  src="assets/avg_rating.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+The distribution of average ratings is heavily right-skewed. The distribution is unimodal, but has a peak at 5. 
+
+## Bivariate Analysis 
+
+<iframe
+  src="assets/box_plot.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+For this analysis, I created a box plot comparing average ratings for businesses in tourist areas (Honolulu) compared to non-tourist areas.
+The median is slightly higher for non-tourist areas (4.5) than for tourist areas (4.4), and the interquartile ranges mostly overlap. 
+
+## Interesting Aggregates 
+
+|     1.0 |     2.0 |     3.0 |     4.0 |
+|--------:|--------:|--------:|--------:|
+| 4.02463 | 4.08794 | 4.27586 | 4.3875  |
+| 4.23673 | 4.27867 | 4.29338 | 4.45902 |
+
+The pivot table shows that average ratings are higher for reviews that contain words related to tourism, for every price level. The largest differences are in price levels one and two. 
+
+# Assessment of Missingness
+
+## NMAR Analysis
+
+## Missingness Dependency
+
+# Hypothesis Testing
+
+# Framing a Prediction Problem
+
+## Problem Identification
+
+# Baseline Model
+
+# Final Model
+
+# Fairness Analysis 
+
+
+
+
+
+
