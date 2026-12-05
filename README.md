@@ -133,7 +133,8 @@ I believe the `text` column of the dataframe is Not Missing At Random (NMAR). Th
 
 ## Missingness Dependency
 
-Next, I tested whether the missingness of `text` depends on the missingness of `is_tourist` or `num_categories`.
+Next, I tested whether the missingness of `text` depends on the missingness of `is_tourist` or `num_categories`. I took a subset of the dataframe that only includes businesses that have at least one review. 
+
 
 > Missingness of Text and Tourist Area
 
@@ -145,9 +146,11 @@ Next, I tested whether the missingness of `text` depends on the missingness of `
 
 **Significance Level:** 0.05
 
-We ran a permutation test by shuffling the missingness of `text` 1000 times. The **observed statistic** was **[obs1]** and the **p-value** was **[p1]**. Since the p-value is less than 0.05, we reject the null hypothesis. The missingness of `text` appears to depend on whether the business is in a tourist area.
+I ran a permutation test by shuffling the missingness of `text` 1000 times. The **observed statistic** was **[obs1]** and the **p-value** was **[p1]**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` appears to depend on whether the business is in a tourist area.
 
 <iframe src="assets/empirical_tvd_tourist.html" width="800" height="600" frameborder="0"></iframe>
+
+
 
 > Missingness of Text and Number of Categories
 
@@ -161,9 +164,30 @@ We ran a permutation test by shuffling the missingness of `text` 1000 times. The
 
 <iframe src="assets/empirical_tvd_categories.html" width="800" height="600" frameborder="0"></iframe>
 
-We again shuffled the missingness of `text` 1000 times. The **observed statistic** was **[obs2]** and the **p-value** was **[p2]**. Since the p-value is less than 0.05, we reject the null hypothesis. The missingness of `text` does appear to depend on the number of categories.
+I again shuffled the missingness of `text` 1000 times. The **observed statistic** was **[obs2]** and the **p-value** was **[p2]**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` does appear to depend on the number of categories.
+
+After running a permutation test using every column, I found that the missingness of `text` depends on every column. This result is consistent with text being driven by review activity rather than one feature. 
 
 # Hypothesis Testing
+
+I wanted to examine whether businesses in tourist areas are rated differently from businesses elsewhere in Hawaii. I ran a **permutation test** because I don't have information about any population, and I want to see whether the two groups' ratings look like they come from the same distribution.
+
+**Null Hypothesis:** The average ratings of tourist and non-tourist businesses come from the same distribution.
+
+**Alternative Hypothesis:** The average ratings of tourist and non-tourist businesses differ.
+
+**Test Statistic:** The absolute difference in mean `avg_rating` between tourist and non-tourist businesses. I used the absolute difference because our alternative hypothesis is two-sided.
+
+**Significance Level:** 0.05
+
+The **observed statistic** was **[obs4]**. I shuffled the `is_tourist` labels 1000 times to simulate the test statistic under the null hypothesis, and got a **p-value** of **[p4]**.
+
+<iframe src="assets/empirical_diff_rating.html" width="800" height="600" frameborder="0"></iframe>
+
+#### Conclusion of Permutation Test
+
+Since the p-value ([p4]) is less than 0.05, I reject the null hypothesis. Businesses in tourist areas are rated differently from those elsewhere. This does not show that being in a tourist area causes the difference, since other factors, such as business type, could explain it.
+
 
 # Framing a Prediction Problem
 
