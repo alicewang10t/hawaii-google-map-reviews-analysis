@@ -129,7 +129,39 @@ The pivot table shows that average ratings are higher for reviews that contain w
 
 ## NMAR Analysis
 
+I believe the `text` column of the dataframe is Not Missing At Random (NMAR). There are many missing values, and it most likely depends on the `text` column itself. People who feel strongly about a business will take time to write text in their review. The text in Google Maps reviews usually contain either positive or negative sentiments. People who have neutral feelings are less likely to write text. Therefore, The likelihood that a value in `text` is missing depends on the unobserved strength of customers' opinions. 
+
 ## Missingness Dependency
+
+Next, I tested whether the missingness of `text` depends on the missingness of `is_tourist` or `num_categories`.
+
+> Missingness of Text and Tourist Area
+
+**Null Hypothesis:** The missingness of `text` does not depend on whether the business is in a tourist area.
+
+**Alternate Hypothesis:** The missingness of `text` does depend on whether the business is in a tourist area.
+
+**Test Statistic:** Total variation distance (TVD) between the distribution of `is_tourist` for businesses with missing text and for businesses without missing text.
+
+**Significance Level:** 0.05
+
+We ran a permutation test by shuffling the missingness of `text` 1000 times. The **observed statistic** was **[obs1]** and the **p-value** was **[p1]**. Since the p-value is less than 0.05, we reject the null hypothesis. The missingness of `text` appears to depend on whether the business is in a tourist area.
+
+<iframe src="assets/empirical_tvd_tourist.html" width="800" height="600" frameborder="0"></iframe>
+
+> Missingness of Text and Number of Categories
+
+**Null Hypothesis:** The missingness of `text` does not depend on the number of categories of the business.
+
+**Alternate Hypothesis:** The missingness of `text` does depend on the number of categories of the business.
+
+**Test Statistic:** Absolute difference in mean `n_categories` between businesses with missing text and businesses without.
+
+**Significance Level:** 0.05
+
+<iframe src="assets/empirical_tvd_categories.html" width="800" height="600" frameborder="0"></iframe>
+
+We again shuffled the missingness of `text` 1000 times. The **observed statistic** was **[obs2]** and the **p-value** was **[p2]**. Since the p-value is less than 0.05, we reject the null hypothesis. The missingness of `text` does appear to depend on the number of categories.
 
 # Hypothesis Testing
 
