@@ -146,7 +146,7 @@ Next, I tested whether the missingness of `text` depends on the missingness of `
 
 **Significance Level:** 0.05
 
-I ran a permutation test by shuffling the missingness of `text` 1000 times. The **observed statistic** was **[obs1]** and the **p-value** was **[p1]**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` appears to depend on whether the business is in a tourist area.
+I ran a permutation test by shuffling the missingness of `text` 1000 times. The **observed statistic** was **0.0235** and the **p-value** was **0.00**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` appears to depend on whether the business is in a tourist area.
 
 <iframe src="assets/empirical_tvd_tourist.html" width="800" height="600" frameborder="0"></iframe>
 
@@ -164,7 +164,7 @@ I ran a permutation test by shuffling the missingness of `text` 1000 times. The 
 
 <iframe src="assets/empirical_tvd_categories.html" width="800" height="600" frameborder="0"></iframe>
 
-I again shuffled the missingness of `text` 1000 times. The **observed statistic** was **[obs2]** and the **p-value** was **[p2]**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` does appear to depend on the number of categories.
+I again shuffled the missingness of `text` 1000 times. The **observed statistic** was **0.1076** and the **p-value** was **0.00**. Since the p-value is less than 0.05, I reject the null hypothesis. The missingness of `text` does appear to depend on the number of categories.
 
 After running a permutation test using every column, I found that the missingness of `text` depends on every column. This result is consistent with text being driven by review activity rather than one feature. 
 
@@ -180,22 +180,111 @@ I wanted to examine whether businesses in tourist areas are rated differently fr
 
 **Significance Level:** 0.05
 
-The **observed statistic** was **[obs4]**. I shuffled the `is_tourist` labels 1000 times to simulate the test statistic under the null hypothesis, and got a **p-value** of **[p4]**.
+The **observed statistic** was **0.1248**. I shuffled the `is_tourist` labels 1000 times to simulate the test statistic under the null hypothesis, and got a **p-value** of **0.00**.
 
 <iframe src="assets/empirical_diff_rating.html" width="800" height="600" frameborder="0"></iframe>
 
 #### Conclusion of Permutation Test
 
-Since the p-value ([p4]) is less than 0.05, I reject the null hypothesis. Businesses in tourist areas are rated differently from those elsewhere. This does not show that being in a tourist area causes the difference, since other factors, such as business type, could explain it.
+Since the p-value 0.00 is less than 0.05, I reject the null hypothesis. Businesses in tourist areas are rated differently from those elsewhere. This does not show that being in a tourist area causes the difference, since other factors, such as business type, could explain it.
 
 
 # Framing a Prediction Problem
 
 ## Problem Identification
 
+I predict the **average rating** (`avg_rating`) of a Hawaii business, a **regression problem** since the rating is a continuous value between 1 and 5. This ties to my question about tourism: if a business's location in a tourist area helps predict its rating, then tourism is related to how businesses are rated.
+
+I evaluate with **RMSE**, which is in the same units as the rating and so is easy to interpret, and **R²**, which tells us how much of the variation in ratings the model explains. I use these instead of accuracy because the target is continuous.
+
+At prediction time we would know a business's location, price, and categories before any rating exists, so the baseline features are all available to us. Note that `num_of_reviews` and review text only exist after customers have reviewed a business, so using them in the final model is somewhat leaky in a real-world setting.
+
 # Baseline Model
 
+The baseline is a **linear regression** with three features: 
+- `is_tourist` (nominal, binary)
+- `price_level` (ordinal, from mapping $ symbols to numbers)  Missing `price_level` values were imputed with the median. 
+- `main_category` (nominal, one-hot encoded)
+Missing categories were labeled "missing". All steps are in a scikit-learn `Pipeline`, with a 75/25 train/test split.
+
+The model's test **RMSE is 0.5579** and **R² is 0.1085**. The model is off by about 0.56 stars on average, and explains only 10.85% of the variation, so there is a lot of room to improve.
+
+evaluate your model’s ability to generalize to unseen data
+
 # Final Model
+
+## Hyperparameter Tuning Plan
+
+## Final Model: Features and Hyperparameters to Tune
+
+Our final model is still a **linear regression**, so it has no hyperparameters of its own. I improved it with feature engineering and tune the choices that control how flexible those features are:
+
+- **`degree` of `PolynomialFeatures` on the numeric features** (`log_num_reviews`, `text_length`, `n_categories`, `price_level`): the relationship between these and rating may be curved rather than a straight line. A higher degree lets the model fit curves and interactions (like tourist area × price), but can overfit. I tried the values `[1, 2, 3]`, and found that degree 2 was the best fit. 
+- **`min_frequency` of the `OneHotEncoder`:** this sets how many businesses a category needs to get its own column. A low value keeps rare categories, which adds many features and risks overfitting, and a high value groups them into one "other" column. I tried the values `[1, 5, 20, 50]`, and 
+
+Both tradeoffs are about the bias-variance tradeoff: more flexibility lowers training error but can raise error on new data. We will use **5-fold cross-validation on the training set** and choose the combination with the lowest mean validation RMSE, and the test set stays untouched until the end.
+
+
+## Final Model
+
+I used k-fold cross-validation to choose the subset of features to add to my final model. Features were only kept if they improved the RMSE by at least 0.0001. 
+
+| Feature added to baseline | CV RMSE |
+| ------------------------- | ------- |
+| *(none: baseline `price_level` + `main_category`)* | 0.5352 |
+| `is_tourist_zip` | 0.5353 |
+| `log_num_reviews` | 0.5346 |
+| `text_length` | 0.5351 |
+| `n_categories` | 0.5352 |
+| `has_description` | 0.5347 |
+| `has_hours` | 0.5349 |
+| `price_missing` | 0.5346 |
+
+
+None of the features lowered the CV RMSE by 0.001 or more, so forward selection kept only price_level and main_category. The biggest gains were about 0.0006 (log_num_reviews and price_missing), and is_tourist_zip didn't help at all. This finding indicates that **once price and category are known, a binary tourist flag adds almost nothing.**
+
+
+
+To avoid including redundant features, I did not include both `is_tourist_zip` and `is_tourist_zip`, and did not include both `log_num_reviews` and `num_reviews`. 
+
+We plan to tune two hyperparameters for our linear regression:
+
+- **`max_features` of the category encoder (top-N categories):** this sets how many of the most common categories get their own column. Too few loses information about business type, and too many adds rare, noisy columns that can overfit. We will try `[10, 30, 60, 100]`.
+- **`degree` of `PolynomialFeatures` on `is_tourist_zip` and `price_level`:** degree 1 is a plain linear model, and degree 2 adds interactions (like tourist area × price) and curvature. Higher degrees are more flexible but risk overfitting. We will try `[1, 2, 3]`.
+
+We will use 5-fold cross-validation on the training set and pick the combination with the lowest mean validation RMSE.
+
+
+
+Our final model is a **linear regression** that improves on the baseline through feature engineering and hyperparameter tuning. It uses these features:
+
+- `is_tourist_zip` (nominal, binary): whether the business's zip code is in a tourist area. This is more accurate than the city-based flag from the baseline.
+- `price_level` (ordinal and binary): price level
+- `log_num_reviews` (quantitative): a log transform of the review count, since the count is heavily skewed.
+- `text_length` (quantitative): the average length of a business's reviews, which captures how much customers have to say.
+- `n_categories` (quantitative): how many categories a business is listed under.
+- `has_description` and `has_hours` (binary): whether the business filled in its listing, which may reflect how established it is.
+- `main_category` (nominal): one-hot encoded.
+
+All of these are in a scikit-learn `Pipeline`. Missing numeric values are imputed with the median, numeric features are standardized, and missing categories are labeled "missing". These features suit the prediction problem because they describe the business and its listing, and they let the model compare tourist and non-tourist areas while accounting for price, category, and popularity.
+
+### Hyperparameter Tuning
+
+We used 5-fold cross-validation on the training set to tune:
+
+- **Polynomial `degree`** of the numeric features: `[1, 2, 3]`
+- **`min_frequency`** of the one-hot encoder: `[1, 5, 20, 50]`
+
+The best combination was **degree = 2** and **min_frequency = 5**, with a cross-validated RMSE of **0.531**. A degree of 2 means the model fits curved relationships and interactions between features, such as price level in a tourist area, but going to degree 3 added too much flexibility and did not help on validation data. A `min_frequency` of 5 means categories with fewer than 5 businesses are grouped together, which keeps rare categories from adding noise.
+
+### Performance
+
+On the held-out test set, the final model has an **RMSE of 0.547** and an **R² of 0.144**. The test RMSE is close to the cross-validated RMSE (0.531), so the model is not overfit to the training data. Its predictions are off by about half a star on average. For comparison, always predicting the mean rating would give an RMSE of about 0.59 (the standard deviation of `avg_rating`), so the model improves on that guess.
+
+Compared with the baseline (RMSE [baseline RMSE], R² [baseline R²]), the final model [improved the RMSE by X and the R² by Y]. The improvement is modest, which makes sense: a rating depends on things we do not observe, like food quality and service, so a model using only listing details and location can explain only part of the variation. Still, the results show that location and listing information carry some real signal about a business's rating.
+
+evaluate your model’s ability to generalize to unseen data!
+
 
 # Fairness Analysis 
 
